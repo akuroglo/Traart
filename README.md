@@ -6,10 +6,10 @@
 
 **Бесплатный оффлайн-транскрибатор для macOS**
 
-SOTA-модель GigaAM v3 (WER 8.3%) + диаризация pyannote. Локально, без облака, без подписок.
+Модель GigaAM v3 от Сбера: WER 8,4% против 25,1% у Whisper-large-v3 на русском ([карточка ai-sage/GigaAM-v3](https://huggingface.co/ai-sage/GigaAM-v3)). Диаризация pyannote. Распознаёт на вашем Mac, без подписок.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-macOS%2013+-black?logo=apple)](https://traart.ru/download)
+[![Platform](https://img.shields.io/badge/platform-macOS%2013+%20Apple%20Silicon-black?logo=apple)](https://traart.ru/download?utm_source=github)
 [![Release](https://img.shields.io/github/v/release/akuroglo/Traart?color=green)](https://github.com/akuroglo/Traart/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/akuroglo/Traart/total?color=purple)](https://github.com/akuroglo/Traart/releases)
 
@@ -30,9 +30,9 @@ SOTA-модель GigaAM v3 (WER 8.3%) + диаризация pyannote. Лока
 | | Фича | Описание |
 |---|---|---|
 | **🎙** | **Записать заметку** | Записал голосом прямо из менюбара — текст автоматически в буфере обмена. Cmd+V в Cursor / Claude Code / ChatGPT |
-| **✨** | **Транскрибация** | GigaAM v3 — лучшая точность для русской речи (WER 8.3%, INTERSPEECH 2025) |
+| **✨** | **Транскрибация** | GigaAM v3, вариант e2e_rnnt: сразу ставит знаки препинания. WER варианта RNNT — 8,4% против 25,1% у Whisper-large-v3 (по карточке модели) |
 | **👥** | **Диаризация** | Автоматическое разделение по спикерам (pyannote) |
-| **🔒** | **100% оффлайн** | Все данные остаются на вашем Mac |
+| **🔒** | **Аудио не уходит в облако** | Аудио и текст расшифровки не покидают Mac. В сеть приложение ходит за моделями при первом запуске и раз в 15 минут — за объявлениями на traart.ru |
 | **📁** | **Авто-мониторинг** | Следит за папками и транскрибирует новые файлы автоматически |
 | **🎬** | **Все форматы** | MP3, WAV, M4A, OGG, FLAC, OPUS, MP4, MKV, WebM, MOV |
 | **📝** | **Экспорт** | Markdown, TXT, JSON, SRT, VTT |
@@ -88,7 +88,7 @@ cd Traart
 ## Системные требования
 
 - **macOS** 13 (Ventura) или новее
-- **Процессор:** Apple Silicon (M1 / M2 / M3 / M4) или Intel
+- **Процессор:** Apple Silicon (M1 и новее). Mac с Intel не поддерживаются: PyTorch 2.7 не выпускается для Intel-Mac
 - **RAM:** 8 ГБ (рекомендуется 16 ГБ)
 - **Диск:** ~2 ГБ для моделей
 
@@ -111,11 +111,11 @@ promo/                  Remotion промо-ролики
 | Компонент | Технология |
 |-----------|-----------|
 | Приложение | Swift 5.9, SPM, AppKit |
-| ASR | GigaAM v3 (Сбер, INTERSPEECH 2025) |
+| ASR | GigaAM v3, вариант e2e_rnnt (Сбер) |
 | Диаризация | pyannote.audio |
 | ML Runtime | PyTorch + MPS (Apple Silicon GPU) |
-| Аналитика | TelemetryDeck (opt-out) |
-| Сайт | Статический HTML, Vercel |
+| Аналитика | TelemetryDeck: анонимная статистика использования, выключается в «Настройки» → «Анонимная статистика» |
+| Сайт | Статический HTML |
 
 ## Лицензия
 
@@ -124,6 +124,6 @@ promo/                  Remotion промо-ролики
 ## Ссылки
 
 - [traart.ru](https://traart.ru) — сайт
-- [traart.ru/download](https://traart.ru/download) — скачать
-- [traart.ru/use-case-vibecoders](https://traart.ru/use-case-vibecoders) — для вайбкодеров
+- [traart.ru/download](https://traart.ru/download?utm_source=github) — скачать
+- [traart.ru/use-cases](https://traart.ru/use-cases#ai-coding) — для вайбкодеров
 - [Telegram: @AIgobrr](https://t.me/AIgobrr) — канал
