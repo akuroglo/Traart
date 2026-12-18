@@ -155,6 +155,32 @@ def create_venv(venv_path: str, python_path: str = None):
     report("creating_venv", 0.1, "Virtual environment created.")
 
 
+# torch/torchaudio 2.7 must hold in EVERY pip call, not only in install_pytorch().
+# 31.10.2026 pytorch-metric-learning 3.0.0 (an unbounded dep of pyannote.audio
+# 3.3.2) started requiring torch>=2.14. `pip install -r requirements.txt` then
+# silently upgraded torch to 2.16 and torchaudio to 2.11, whose load() needs
+# torchcodec -> every new install failed with "TorchCodec is required for
+# load_with_torchcodec". With these constraints pip keeps 2.7 and backtracks
+# pytorch-metric-learning to 2.x instead.
+TORCH_CONSTRAINTS = ("torch==2.7.*", "torchaudio==2.7.*")
+
+
+def constraints_args(venv_path: str) -> list:
+    """Write the torch pins next to the venv and return pip's `-c FILE` args."""
+    path = os.path.join(venv_path, "traart-constraints.txt")
+    with open(path, "w") as f:
+        f.write("\n".join(TORCH_CONSTRAINTS) + "\n")
+    return ["-c", path]
+
+
+def _pip_version(pip_path: str, package: str) -> str:
+    result = subprocess.run([pip_path, "show", package], capture_output=True, text=True)
+    if result.returncode != 0:
+        return ""
+    line = next((l for l in result.stdout.splitlines() if l.startswith("Version:")), "")
+    return line.split(":", 1)[1].strip() if ":" in line else ""
+
+
 def install_pytorch(venv_path: str):
     """Install PyTorch with appropriate backend for the platform.
 
@@ -169,25 +195,20 @@ def install_pytorch(venv_path: str):
     torch_spec = "torch==2.7.*"
     torchaudio_spec = "torchaudio==2.7.*"
 
-    # Check installed version; force-reinstall if outside 2.7.x range
-    result = subprocess.run(
-        [pip_path, "show", "torch"],
-        capture_output=True, text=True,
-    )
-    needs_install = True
-    if result.returncode == 0:
-        version_line = next(
-            (line for line in result.stdout.splitlines() if line.startswith("Version:")),
-            "",
-        )
-        installed = version_line.split(":", 1)[1].strip() if ":" in version_line else ""
-        if installed.startswith("2.7."):
-            report("installing_torch", 0.3, f"PyTorch {installed} already installed.")
-            return
+    # Check BOTH versions; force-reinstall if either is outside 2.7.x
+    # (a venv broken by the 31.10 upgrade has torch 2.16 / torchaudio 2.11).
+    installed = _pip_version(pip_path, "torch")
+    installed_audio = _pip_version(pip_path, "torchaudio")
+    if installed.startswith("2.7.") and installed_audio.startswith("2.7."):
+        report("installing_torch", 0.3, f"PyTorch {installed} already installed.")
+        return
+    if installed:
         report("installing_torch", 0.18,
-               f"Replacing PyTorch {installed} with 2.7.* (compatibility)...")
+               f"Replacing PyTorch {installed} / torchaudio {installed_audio or '-'} "
+               "with 2.7.* (compatibility)...")
 
-    install_args = [pip_path, "install", "--upgrade", torch_spec, torchaudio_spec]
+    install_args = [pip_path, "install", "--upgrade", torch_spec, torchaudio_spec,
+                    *constraints_args(venv_path)]
     if not is_apple_silicon():
         install_args += ["--index-url", "https://download.pytorch.org/whl/cpu"]
 
@@ -214,7 +235,7 @@ def install_requirements(venv_path: str, requirements_path: str):
     # str to TranscriptionResult; future API drift would break us silently.
     GIGAAM_COMMIT = "6e4b027c6fb554e09e8b9059b757a175295ab879"
     subprocess.run(
-        [pip_path, "install", "--no-build-isolation",
+        [pip_path, "install", "--no-build-isolation", *constraints_args(venv_path),
          f"gigaam @ https://github.com/salute-developers/GigaAM/archive/{GIGAAM_COMMIT}.zip"],
         check=True,
         capture_output=True,
@@ -223,7 +244,7 @@ def install_requirements(venv_path: str, requirements_path: str):
     )
 
     subprocess.run(
-        [pip_path, "install", "-r", requirements_path],
+        [pip_path, "install", *constraints_args(venv_path), "-r", requirements_path],
         check=True,
         capture_output=True,
         text=True,

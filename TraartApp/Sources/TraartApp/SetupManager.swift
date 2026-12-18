@@ -38,7 +38,8 @@ final class SetupManager {
     }
 
     /// Full check including `import torch; import gigaam`. Always call from background thread.
-    /// Also enforces pyannote.audio < 3.4 — newer versions need torchcodec, which we don't ship.
+    /// Also enforces pyannote.audio < 3.4 and torch/torchaudio 2.7 — newer versions need torchcodec, which we don't ship.
+    /// A venv broken by the 31.10.2026 upgrade (torch 2.16 / torchaudio 2.11) fails this probe, so setup re-runs and repairs it.
     static var needsSetup: Bool {
         let pythonBin = SettingsManager.shared.pythonExecutable
         guard FileManager.default.fileExists(atPath: pythonBin.path) else { return true }
@@ -47,6 +48,8 @@ final class SetupManager {
         import torch, gigaam, pyannote.audio
         v = pyannote.audio.__version__.split('.')
         assert (int(v[0]), int(v[1])) < (3, 4), 'pyannote >= 3.4 requires torchcodec'
+        import torchaudio
+        assert torch.__version__.startswith('2.7.') and torchaudio.__version__.startswith('2.7.'), 'torch/torchaudio must be 2.7 (2.8+ needs torchcodec)'
         """
 
         let process = Process()
